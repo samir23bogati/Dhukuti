@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:live_api_notification/live_api_notification.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'routes/app_router.dart';
 import 'auth/auth_state.dart';
 import 'providers/user_provider.dart';
@@ -22,6 +23,9 @@ void main() async {
   // Prefer edge-to-edge without coloring system bars (avoids deprecated
   // Window.setStatusBarColor / setNavigationBarColor on Android 15+).
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+
+  // Initialize Hive for live_api_notification offline mode
+  await Hive.initFlutter();
 
   await Firebase.initializeApp();
   await FCMService().initNotifications();
@@ -45,11 +49,14 @@ void main() async {
   );
 }
 
-/// Check for app updates - non-blocking, runs in background
+/// Check for app updates - non-blocking, runs after first frame
 void _checkForAppUpdates() {
-  // Delay slightly to not block startup
-  Future.delayed(const Duration(seconds: 3), () {
-    AppUpdateService().checkForUpdate(showNotification: false);
+  // Schedule after first frame is rendered to avoid startup jank
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Additional small delay to let UI settle
+    Future.delayed(const Duration(milliseconds: 500), () {
+      AppUpdateService().checkForUpdate(showNotification: false);
+    });
   });
 }
 
