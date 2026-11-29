@@ -29,8 +29,9 @@ class AppUpdateService {
 
   /// Shared upgrader instance
   final Upgrader _upgrader = Upgrader(
-    debugDisplayAlways: kDebugMode,
-    debugDisplayOnce: kDebugMode,
+    // Disable auto-dialog display - we handle notifications via live_api_notification
+    debugDisplayAlways: false,
+    debugDisplayOnce: false,
     durationUntilAlertAgain: const Duration(hours: 24),
     debugLogging: kDebugMode,
   );
@@ -176,13 +177,10 @@ class AppUpdateService {
     }
   }
 
-  /// Get Upgrader widget for MaterialApp (cross-platform update alerts)
-  Widget getUpgraderWidget({required Widget child}) {
-    return UpgradeAlert(
-      upgrader: _upgrader,
-      dialogStyle: UpgradeDialogStyle.cupertino,
-      child: child,
-    );
+  /// Get Upgrader widget - returns child directly (we handle notifications via live_api_notification)
+  /// UpgradeAlert is not needed since we use live_api_notification for update dialogs
+  Widget getUpgraderWidget({required Widget child, GlobalKey<NavigatorState>? navigatorKey}) {
+    return child;
   }
 
   /// Dispose resources

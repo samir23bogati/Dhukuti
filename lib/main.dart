@@ -176,10 +176,8 @@ class _SuvhaInvestmentAppState extends State<SuvhaInvestmentApp> {
         backButtonDispatcher: RootBackButtonDispatcher(),
       ),
       builder: (context, child) {
-        // Wrap with UpgradeAlert for cross-platform update checks (iOS + Android fallback)
-        final withUpgrade = AppUpdateService().getUpgraderWidget(child: child!);
-        // Wrap with in-app notification overlay
-        return InAppNotificationListener(child: withUpgrade);
+        // Wrap with in-app notification overlay (live_api_notification handles update alerts)
+        return InAppNotificationListener(child: child!);
       },
     );
   }
