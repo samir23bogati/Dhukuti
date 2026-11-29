@@ -28,6 +28,22 @@ dependencies:
   pdf: ^3.11.1
   path_provider: ^2.1.5
   share_plus: ^10.1.4
+  qr_flutter: ^4.1.0
+  permission_handler: ^11.3.1
+  # Notifications
+  flutter_local_notifications: ^19.1.0
+  timezone: ^0.10.1
+  # Live API Notification - zero-boilerplate overlay notifications with API parsing & offline mode
+  live_api_notification: ^1.1.0
+  # Required for live_api_notification offline mode
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  connectivity_plus: ^6.0.3
+  # In-App Updates (Android native Play Store "Update Now" bottom sheet)
+  in_app_update: ^4.2.5
+  # Cross-platform update checker (iOS + Android fallback)
+  upgrader: ^11.0.0
+  dio: ^5.11.1
 
 dev_dependencies:
   flutter_test:

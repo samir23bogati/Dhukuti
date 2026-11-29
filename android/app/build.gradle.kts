@@ -25,6 +25,17 @@ android {
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Enable multi-dex for larger apps
+        multiDexEnabled = true
+    }
+
+    // Enable core library desugaring for Java 8+ APIs (required by flutter_local_notifications)
+    // This is done in the compileOptions block for AGP 8.x
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+        // Enable core library desugaring
+        isCoreLibraryDesugaringEnabled = true
     }
 
     signingConfigs {
@@ -53,6 +64,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            matchingFallbacks.add("release")
         }
     }
 
@@ -63,12 +75,23 @@ android {
 
     kotlinOptions {
         jvmTarget = JavaVersion.VERSION_11.toString()
+        freeCompilerArgs = listOf(
+            "-Xopt-in=kotlin.RequiresOptIn",
+            "-Xskip-prerelease-check"
+        )
     }
 }
 
 dependencies {
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
+    // Material Components for edge-to-edge support (Android View system)
+    implementation("com.google.android.material:material:1.12.0")
+    // Multidex support for larger apps
+    implementation("androidx.multidex:multidex:2.0.1")
+    // Core library desugaring for Java 8+ APIs (required by flutter_local_notifications)
+    // Version 2.1.4+ required by flutter_local_notifications
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {

@@ -15,6 +15,13 @@ class TransactionModel {
   final String? rejectionReason;
   final String? approvedBy;
   final DateTime? approvedAt;
+  // Payment tracking fields
+  final String? paymentId;
+  final String? paymentStatus;
+  final DateTime? paymentInitiatedAt;
+  final bool userConfirmedPayment;
+  final DateTime? userConfirmedAt;
+  final String? userConfirmationNote;
 
   TransactionModel({
     required this.id,
@@ -29,6 +36,12 @@ class TransactionModel {
     this.rejectionReason,
     this.approvedBy,
     this.approvedAt,
+    this.paymentId,
+    this.paymentStatus,
+    this.paymentInitiatedAt,
+    this.userConfirmedPayment = false,
+    this.userConfirmedAt,
+    this.userConfirmationNote,
   });
 
   factory TransactionModel.fromMap(Map<String, dynamic> map, String id) {
@@ -55,6 +68,16 @@ class TransactionModel {
       approvedAt: map['approvedAt'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['approvedAt'])
           : null,
+      paymentId: map['paymentId'],
+      paymentStatus: map['paymentStatus'],
+      paymentInitiatedAt: map['paymentInitiatedAt'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(map['paymentInitiatedAt'])
+          : null,
+      userConfirmedPayment: map['userConfirmedPayment'] ?? false,
+      userConfirmedAt: map['userConfirmedAt'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(map['userConfirmedAt'])
+          : null,
+      userConfirmationNote: map['userConfirmationNote'],
     );
   }
 
@@ -86,6 +109,14 @@ class TransactionModel {
       if (rejectionReason != null) 'rejectionReason': rejectionReason,
       if (approvedBy != null) 'approvedBy': approvedBy,
       if (approvedAt != null) 'approvedAt': approvedAt!.millisecondsSinceEpoch,
+      if (paymentId != null) 'paymentId': paymentId,
+      if (paymentStatus != null) 'paymentStatus': paymentStatus,
+      if (paymentInitiatedAt != null)
+        'paymentInitiatedAt': paymentInitiatedAt!.millisecondsSinceEpoch,
+      'userConfirmedPayment': userConfirmedPayment,
+      if (userConfirmedAt != null)
+        'userConfirmedAt': userConfirmedAt!.millisecondsSinceEpoch,
+      if (userConfirmationNote != null) 'userConfirmationNote': userConfirmationNote,
     };
   }
 
@@ -102,6 +133,12 @@ class TransactionModel {
     String? rejectionReason,
     String? approvedBy,
     DateTime? approvedAt,
+    String? paymentId,
+    String? paymentStatus,
+    DateTime? paymentInitiatedAt,
+    bool? userConfirmedPayment,
+    DateTime? userConfirmedAt,
+    String? userConfirmationNote,
   }) {
     return TransactionModel(
       id: id ?? this.id,
@@ -116,6 +153,12 @@ class TransactionModel {
       rejectionReason: rejectionReason ?? this.rejectionReason,
       approvedBy: approvedBy ?? this.approvedBy,
       approvedAt: approvedAt ?? this.approvedAt,
+      paymentId: paymentId ?? this.paymentId,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paymentInitiatedAt: paymentInitiatedAt ?? this.paymentInitiatedAt,
+      userConfirmedPayment: userConfirmedPayment ?? this.userConfirmedPayment,
+      userConfirmedAt: userConfirmedAt ?? this.userConfirmedAt,
+      userConfirmationNote: userConfirmationNote ?? this.userConfirmationNote,
     );
   }
 }

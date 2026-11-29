@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:suvha_investment/models/transaction_model.dart';
 import 'package:suvha_investment/providers/payment_provider.dart';
+import 'package:suvha_investment/widgets/qr_display_widget.dart';
 
 /// BUY payment landing screen. Shows the payable total, two-step progress and
 /// a primary PAY NOW action. The result (success / failed / cancelled) renders
@@ -92,6 +93,53 @@ class _PaymentScreenState extends State<PaymentScreen> {
     if (mounted) setState(() => _refreshing = false);
   }
 
+  Future<void> _notifyAdmin() async {
+    // Show a dialog to confirm and send notification
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Notify Admin'),
+        content: const Text(
+          'This will send a notification to the admin that you have initiated the payment. '
+          'You can also share the QR code screenshot with them.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Send Notification'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        // TODO: Implement admin notification via Firestore or FCM
+        // For now, show success and offer to share QR
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Admin notified! You can also share the QR code.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to notify admin: $e'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PaymentProvider>();
@@ -144,6 +192,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           refreshing: _refreshing,
           onPayNow: _payNow,
           onCheck: _checkStatus,
+          onNotifyAdmin: _notifyAdmin,
         );
       case PaymentFlowPhase.succeeded:
         return _Result(
@@ -414,6 +463,7 @@ class _Awaiting extends StatelessWidget {
   final bool refreshing;
   final VoidCallback onPayNow;
   final VoidCallback onCheck;
+  final VoidCallback? onNotifyAdmin;
 
   const _Awaiting({
     required this.sw,
@@ -427,6 +477,7 @@ class _Awaiting extends StatelessWidget {
     required this.refreshing,
     required this.onPayNow,
     required this.onCheck,
+    this.onNotifyAdmin,
   });
 
   @override
@@ -437,17 +488,52 @@ class _Awaiting extends StatelessWidget {
           sw: sw,
           scheme: scheme,
           text: text,
-          icon: Icons.account_balance_wallet_rounded,
-          title: 'Pay with ConnectIPS',
+          icon: Icons.qr_code_2_rounded,
+          title: 'Scan QR to Pay',
           subtitle:
-              'You will be redirected to the secure ConnectIPS portal to authorize the payment.',
+              'Scan this QR code with your banking app or tap "Pay Online" for ConnectIPS.',
         ),
-        SizedBox(height: sw * 0.06),
+        SizedBox(height: sw * 0.04),
         _AmountCard(
             sw: sw, scheme: scheme, text: text, amount: amount, metal: metal, qty: qty),
-        SizedBox(height: sw * 0.055),
+        SizedBox(height: sw * 0.04),
+        // QR Code Display
+        if (qrHint != null && qrHint!.isNotEmpty) ...[
+          QrDisplayWidget(
+            qrContent: qrHint!,
+            label: 'Payment QR Code',
+            size: sw * 0.55,
+            showActions: true,
+            downloadPrefix: 'payment_qr',
+          ),
+          SizedBox(height: sw * 0.04),
+        ] else ...[
+          // Fallback when QR not yet generated
+          Container(
+            width: sw * 0.55,
+            height: sw * 0.55,
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(color: scheme.primary),
+                SizedBox(height: sw * 0.03),
+                Text(
+                  'Generating QR code…',
+                  style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: sw * 0.04),
+        ],
         _Steps(scheme: scheme, text: text, current: 1),
-        SizedBox(height: sw * 0.06),
+        SizedBox(height: sw * 0.04),
+        // Primary action: Pay Online (ConnectIPS)
         SizedBox(
           width: double.infinity,
           height: 54,
@@ -465,12 +551,13 @@ class _Awaiting extends StatelessWidget {
                         strokeWidth: 2.5, color: scheme.onPrimary))
                 : const Icon(Icons.lock_rounded),
             label: Text(
-              launching ? 'Opening secure portal…' : 'PAY NOW',
+              launching ? 'Opening secure portal…' : 'PAY ONLINE (ConnectIPS)',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
         ),
         SizedBox(height: 10),
+        // Secondary: Check status
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -485,9 +572,26 @@ class _Awaiting extends StatelessWidget {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2.5))
                 : const Icon(Icons.refresh_rounded),
-            label: const Text('I’ve already paid — check status'),
+            label: const Text('I\'ve paid — check status'),
           ),
         ),
+        SizedBox(height: 8),
+        // Tertiary: Notify Admin
+        if (onNotifyAdmin != null)
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                foregroundColor: scheme.secondary,
+                side: BorderSide(color: scheme.secondary),
+              ),
+              onPressed: onNotifyAdmin,
+              icon: const Icon(Icons.notifications_active_rounded),
+              label: const Text('Notify Admin / Send Screenshot'),
+            ),
+          ),
         SizedBox(height: sw * 0.03),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,

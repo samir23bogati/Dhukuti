@@ -197,6 +197,11 @@ class _TransactionCardState extends State<_TransactionCard> {
     final screenHeight = MediaQuery.of(context).size.height;
     final isBuy = widget.transaction.type == TransactionType.buy;
     final color = isBuy ? Colors.green : Colors.red;
+    
+    // Payment status info
+    final paymentStatus = widget.transaction.paymentStatus;
+    final userConfirmed = widget.transaction.userConfirmedPayment;
+    final paymentInitiated = widget.transaction.paymentInitiatedAt;
 
     return Card(
       margin: EdgeInsets.only(bottom: screenHeight * 0.02),
@@ -298,6 +303,45 @@ class _TransactionCardState extends State<_TransactionCard> {
                 ),
               ],
             ),
+            // Payment Status Section
+            if (isBuy && (paymentStatus != null || userConfirmed || paymentInitiated != null)) ...[
+              SizedBox(height: screenHeight * 0.015),
+              Divider(height: screenHeight * 0.02),
+              Text(
+                "Payment Status",
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: screenWidth * 0.038,
+                  color: color,
+                ),
+              ),
+              SizedBox(height: screenHeight * 0.01),
+              if (paymentInitiated != null)
+                _buildDetailRow(
+                  "Payment Initiated",
+                  DateFormat('MMM d, y h:mm a').format(paymentInitiated),
+                  screenWidth,
+                ),
+              if (paymentStatus != null)
+                _buildDetailRow(
+                  "Payment Status",
+                  paymentStatus.toUpperCase(),
+                  screenWidth,
+                ),
+              if (userConfirmed)
+                _buildDetailRow(
+                  "User Confirmed",
+                  "Yes - ${widget.transaction.userConfirmedAt != null ? DateFormat('MMM d, h:mm a').format(widget.transaction.userConfirmedAt!) : 'Confirmed'}",
+                  screenWidth,
+                ),
+              if (widget.transaction.userConfirmationNote != null &&
+                  widget.transaction.userConfirmationNote!.isNotEmpty)
+                _buildDetailRow(
+                  "User Note",
+                  widget.transaction.userConfirmationNote!,
+                  screenWidth,
+                ),
+            ],
             SizedBox(height: screenHeight * 0.02),
             if (_isProcessing)
               Center(child: CircularProgressIndicator())

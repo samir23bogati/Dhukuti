@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:suvha_investment/models/transaction_model.dart';
 import 'package:suvha_investment/services/npi_service.dart';
 import 'package:suvha_investment/services/payment_status_service.dart';
+import 'package:suvha_investment/services/admin_notification_service.dart';
 
 enum PaymentFlowPhase {
   idle,
@@ -20,6 +21,7 @@ enum PaymentFlowPhase {
 class PaymentProvider extends ChangeNotifier {
   final NpiService _npiService;
   final PaymentStatusService _statusService;
+  final AdminNotificationService _notificationService;
 
   PaymentFlowPhase _phase = PaymentFlowPhase.idle;
   PaymentFlowPhase get phase => _phase;
@@ -44,9 +46,13 @@ class PaymentProvider extends ChangeNotifier {
 
   StreamSubscription<NpiPaymentStatus>? _subscription;
 
-  PaymentProvider({NpiService? npiService, PaymentStatusService? statusService})
-      : _npiService = npiService ?? NpiService(),
-        _statusService = statusService ?? PaymentStatusService();
+  PaymentProvider({
+    NpiService? npiService,
+    PaymentStatusService? statusService,
+    AdminNotificationService? notificationService,
+  })  : _npiService = npiService ?? NpiService(),
+        _statusService = statusService ?? PaymentStatusService(),
+        _notificationService = notificationService ?? AdminNotificationService();
 
   bool get isConfigured => _npiService.isConfigured;
 
@@ -100,6 +106,21 @@ class PaymentProvider extends ChangeNotifier {
         debugPrint('PaymentProvider: status stream error: $e');
       });
 
+      // Notify admin that payment has been initiated
+      if (_qrContent != null && _qrContent!.isNotEmpty) {
+        _notificationService.notifyPaymentInitiated(
+          transactionId: transaction.id,
+          userId: transaction.userId,
+          amount: transaction.totalAmount,
+          metalType: transaction.metalType,
+          quantityTola: transaction.quantityTola,
+          paymentId: _paymentId,
+          qrContent: _qrContent,
+        ).catchError((e) {
+          debugPrint('Failed to send admin notification: $e');
+        });
+      }
+
       _phase = PaymentFlowPhase.awaitingPayment;
       notifyListeners();
     } catch (e) {
@@ -145,5 +166,15 @@ class PaymentProvider extends ChangeNotifier {
     }).catchError((Object e) {
       debugPrint('PaymentProvider: refresh error: $e');
     });
+  }
+
+  /// User confirms they have made the payment. Sends notification to admin.
+  Future<void> confirmPaymentMade({String? note}) async {
+    if (_transactionId == null) return;
+    await _notificationService.notifyUserConfirmedPayment(
+      transactionId: _transactionId!,
+      userId: _transactionId!, // Using transactionId as userId reference
+      note: note,
+    );
   }
 }
