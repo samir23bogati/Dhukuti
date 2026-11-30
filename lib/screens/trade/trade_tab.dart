@@ -73,21 +73,17 @@ class _TradeTabState extends State<TradeTab> {
       );
 
       if (!mounted) return;
+      _quantityController.clear();
 
-      // BUY goes through ConnectIPS when the payment backend is configured for
-      // this build; otherwise (and always for SELL) the legacy manual flow runs.
-      final payments = context.read<PaymentProvider>();
-      final usePayment = type == TransactionType.buy && payments.isConfigured;
-
-      if (usePayment) {
-        _quantityController.clear();
-        final ok = await _startPayment(transaction);
-        if (!ok) _showPendingSuccessDialog(type);
+      // For BUY: Always show PaymentScreen (static QR works without backend)
+      // ConnectIPS auto-verification is used only if backend is configured
+      if (type == TransactionType.buy) {
+        await _startPayment(transaction);
         return;
       }
 
+      // SELL: legacy manual flow
       _showPendingSuccessDialog(type);
-      _quantityController.clear();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
@@ -97,24 +93,34 @@ class _TradeTabState extends State<TradeTab> {
     }
   }
 
-  /// Starts the ConnectIPS flow for the just-created BUY transaction and
-  /// presents the payment screen. Returns false if payment couldn't start so
-  /// the caller can fall back to the legacy manual dialog.
-  Future<bool> _startPayment(TransactionModel transaction) async {
+  /// Starts the payment flow for BUY transaction.
+  /// Shows PaymentScreen with static QR (always) + ConnectIPS (if backend configured).
+  Future<void> _startPayment(TransactionModel transaction) async {
     final payment = context.read<PaymentProvider>();
-    try {
-      await payment.startBuyPayment(transaction);
-    } catch (_) {
-      return false;
+    
+    // Try to initialize ConnectIPS if backend is configured
+    if (payment.isConfigured) {
+      try {
+        await payment.startBuyPayment(transaction);
+      } catch (e) {
+        debugPrint('ConnectIPS init failed (will use static QR only): $e');
+      }
     }
-    if (!mounted) return false;
+    
+    if (!mounted) return;
 
-    final navigated = await Navigator.push<bool>(
+    // Navigate to PaymentScreen which shows:
+    // - Static NBL QR (always)
+    // - "I'VE PAID — Notify Admin" button (manual flow)
+    // - "PAY ONLINE (ConnectIPS)" button (only works if backend configured)
+    await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => PaymentScreen(transaction: transaction)),
     );
-    payment.reset();
-    return navigated ?? true;
+    
+    if (mounted) {
+      payment.reset();
+    }
   }
 
   void _showPendingSuccessDialog(TransactionType type) {
