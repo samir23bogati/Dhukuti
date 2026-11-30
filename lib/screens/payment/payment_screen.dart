@@ -55,8 +55,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   Future<void> _start() async {
+    final provider = context.read<PaymentProvider>();
+    // Don't retry if already failed (idle phase means NPI not configured or already attempted)
+    if (provider.phase == PaymentFlowPhase.idle && provider.error != null) {
+      return; // Already attempted, showing manual flow
+    }
     try {
-      await context.read<PaymentProvider>().startBuyPayment(widget.transaction);
+      await provider.startBuyPayment(widget.transaction);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -174,9 +179,30 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
+    // If idle but we're in PaymentScreen (navigated from trade), show manual QR flow
+    // This happens when NPI backend is not configured
+    final showManualFlow = provider.phase == PaymentFlowPhase.idle || 
+                           provider.phase == PaymentFlowPhase.submitting;
+
     switch (provider.phase) {
       case PaymentFlowPhase.idle:
       case PaymentFlowPhase.submitting:
+        if (showManualFlow) {
+          return _Awaiting(
+            sw: sw,
+            scheme: scheme,
+            text: text,
+            amount: amount,
+            metal: widget.transaction.metalType,
+            qty: widget.transaction.quantityTola,
+            launching: false,
+            refreshing: false,
+            onPayNow: _payNow,
+            onCheck: _checkStatus,
+            onNotifyAdmin: _notifyAdmin,
+            transaction: widget.transaction,
+          );
+        }
         return _Preparing(sw: sw, scheme: scheme, text: text);
       case PaymentFlowPhase.awaitingPayment:
         return _Awaiting(
