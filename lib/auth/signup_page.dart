@@ -68,7 +68,9 @@ class _SignupPageState extends State<SignupPage> {
         'verificationStatus': 'unverified',
       });
 
+      print('🔄 [Signup] Sending initial verification email...');
       await cred.user!.sendEmailVerification();
+      print('✅ [Signup] Initial verification email sent successfully');
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

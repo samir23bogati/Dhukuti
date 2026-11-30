@@ -49,12 +49,15 @@ class AuthState extends ChangeNotifier {
   Future<void> sendEmailVerification() async {
     final current = _auth.currentUser;
     if (current == null) {
+      print('❌ [AuthState] No current user for sendEmailVerification');
       throw FirebaseAuthException(
         code: 'no-current-user',
         message: 'No signed-in user',
       );
     }
+    print('🔄 [AuthState] Calling currentUser.sendEmailVerification() for ${current.email}');
     await current.sendEmailVerification();
+    print('✅ [AuthState] sendEmailVerification() completed');
   }
 
   Future<void> sendPasswordResetEmail(String email) async {

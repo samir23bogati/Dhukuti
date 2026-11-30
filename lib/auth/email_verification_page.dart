@@ -43,13 +43,21 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       _message = null;
     });
     try {
+      print('🔄 [EmailVerification] Calling sendEmailVerification()...');
       await context.read<AuthState>().sendEmailVerification();
+      print('✅ [EmailVerification] sendEmailVerification() completed successfully');
       if (mounted) {
-        setState(() => _message = 'Verification email sent.');
+        setState(() => _message = 'Verification email sent. Check spam/junk folder!');
       }
     } on FirebaseAuthException catch (e) {
+      print('❌ [EmailVerification] FirebaseAuthException: ${e.code} - ${e.message}');
       if (mounted) {
-        setState(() => _message = e.message ?? 'Could not send email');
+        setState(() => _message = 'Error: ${e.message ?? e.code}');
+      }
+    } catch (e) {
+      print('❌ [EmailVerification] Unexpected error: $e');
+      if (mounted) {
+        setState(() => _message = 'Unexpected error: $e');
       }
     } finally {
       if (mounted) setState(() => _resending = false);
