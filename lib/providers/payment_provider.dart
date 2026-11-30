@@ -168,13 +168,14 @@ class PaymentProvider extends ChangeNotifier {
     });
   }
 
-  /// User confirms they have made the payment. Sends notification to admin.
+  /// User confirms they have made the payment. Notifies admin and updates transaction.
   Future<void> confirmPaymentMade({String? note}) async {
     if (_transactionId == null) return;
+    
     await _notificationService.notifyUserConfirmedPayment(
       transactionId: _transactionId!,
-      userId: _transactionId!, // Using transactionId as userId reference
-      note: note,
+      userId: _transactionId!,
+      note: note ?? 'Paid via static QR (NBL)',
     );
   }
 }

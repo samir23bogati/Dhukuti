@@ -22,6 +22,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _currentIndex = 0;
   bool _showBottomNav = true;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
@@ -114,6 +115,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         systemNavigationBarDividerColor: Colors.transparent,
       ),
       child: Scaffold(
+        key: _scaffoldKey,
         extendBody: true, // Allow body to extend under bottom nav
         extendBodyBehindAppBar: false,
         appBar: PreferredSize(
@@ -173,7 +175,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Widget _buildDrawerButton() {
     return IconButton(
       icon: const Icon(Icons.menu_rounded),
-      onPressed: () => Scaffold.of(context).openDrawer(),
+      onPressed: () => _scaffoldKey.currentState?.openDrawer(),
       tooltip: 'Menu',
     );
   }

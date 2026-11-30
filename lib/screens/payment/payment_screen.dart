@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:suvha_investment/models/transaction_model.dart';
 import 'package:suvha_investment/providers/payment_provider.dart';
-import 'package:suvha_investment/widgets/qr_display_widget.dart';
 
 /// BUY payment landing screen. Shows the payable total, two-step progress and
 /// a primary PAY NOW action. The result (success / failed / cancelled) renders
@@ -187,12 +186,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
           amount: amount,
           metal: widget.transaction.metalType,
           qty: widget.transaction.quantityTola,
-          qrHint: provider.qrContent,
           launching: _launching,
           refreshing: _refreshing,
           onPayNow: _payNow,
           onCheck: _checkStatus,
           onNotifyAdmin: _notifyAdmin,
+          transaction: widget.transaction,
         );
       case PaymentFlowPhase.succeeded:
         return _Result(
@@ -451,19 +450,19 @@ class _Preparing extends StatelessWidget {
   }
 }
 
-class _Awaiting extends StatelessWidget {
+class _Awaiting extends StatefulWidget {
   final double sw;
   final ColorScheme scheme;
   final TextTheme text;
   final double amount;
   final String metal;
   final double qty;
-  final String? qrHint;
   final bool launching;
   final bool refreshing;
   final VoidCallback onPayNow;
   final VoidCallback onCheck;
   final VoidCallback? onNotifyAdmin;
+  final TransactionModel transaction;
 
   const _Awaiting({
     required this.sw,
@@ -472,16 +471,64 @@ class _Awaiting extends StatelessWidget {
     required this.amount,
     required this.metal,
     required this.qty,
-    required this.qrHint,
     required this.launching,
     required this.refreshing,
     required this.onPayNow,
     required this.onCheck,
     this.onNotifyAdmin,
+    required this.transaction,
   });
 
   @override
+  State<_Awaiting> createState() => _AwaitingState();
+}
+
+class _AwaitingState extends State<_Awaiting> {
+  bool _confirmingPayment = false;
+
+  Future<void> _confirmPaymentMade() async {
+    setState(() => _confirmingPayment = true);
+    try {
+      final paymentProvider = context.read<PaymentProvider>();
+      await paymentProvider.confirmPaymentMade();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Payment confirmation sent to admin. They will verify and approve your order.'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 4),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to send confirmation: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _confirmingPayment = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final sw = widget.sw;
+    final scheme = widget.scheme;
+    final text = widget.text;
+    final amount = widget.amount;
+    final metal = widget.metal;
+    final qty = widget.qty;
+    final launching = widget.launching;
+    final refreshing = widget.refreshing;
+    final onPayNow = widget.onPayNow;
+    final onCheck = widget.onCheck;
+    final onNotifyAdmin = widget.onNotifyAdmin;
+
     return Column(
       children: [
         _PayHeader(
@@ -490,47 +537,79 @@ class _Awaiting extends StatelessWidget {
           text: text,
           icon: Icons.qr_code_2_rounded,
           title: 'Scan QR to Pay',
-          subtitle:
-              'Scan this QR code with your banking app or tap "Pay Online" for ConnectIPS.',
+          subtitle: 'Scan this QR with any banking app (NBL, eSewa, Khalti, etc.) and enter the exact amount below.',
         ),
         SizedBox(height: sw * 0.04),
         _AmountCard(
             sw: sw, scheme: scheme, text: text, amount: amount, metal: metal, qty: qty),
-        SizedBox(height: sw * 0.04),
-        // QR Code Display
-        if (qrHint != null && qrHint!.isNotEmpty) ...[
-          QrDisplayWidget(
-            qrContent: qrHint!,
-            label: 'Payment QR Code',
-            size: sw * 0.55,
-            showActions: true,
-            downloadPrefix: 'payment_qr',
+        SizedBox(height: sw * 0.03),
+        // Amount to enter in banking app
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(sw * 0.04),
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: scheme.primary.withValues(alpha: 0.2)),
           ),
-          SizedBox(height: sw * 0.04),
-        ] else ...[
-          // Fallback when QR not yet generated
-          Container(
-            width: sw * 0.55,
-            height: sw * 0.55,
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Column(
+          child: Column(
+            children: [
+              Text('Amount to Enter in Banking App',
+                  style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
+              SizedBox(height: 4),
+              Text(
+                'Rs ${NumberFormat('#,##0.00').format(amount)}',
+                style: text.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.primary,
+                ),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'Merchant: Suvha Investment Pvt Ltd · Bank: Nepal Bank Limited',
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: sw * 0.04),
+        // Static QR Code Display
+        Container(
+          width: sw * 0.6,
+          height: sw * 0.6,
+          padding: EdgeInsets.all(sw * 0.04),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: scheme.outlineVariant),
+            boxShadow: [
+              BoxShadow(
+                color: scheme.shadow.withValues(alpha: 0.08),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Image.asset(
+            'assets/images/BankQR-admin.png',
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) => Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(color: scheme.primary),
-                SizedBox(height: sw * 0.03),
-                Text(
-                  'Generating QR code…',
-                  style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                ),
+                Icon(Icons.qr_code_2_rounded, size: 48, color: scheme.outline),
+                SizedBox(height: 8),
+                Text('QR image not found', style: text.bodyMedium?.copyWith(color: scheme.outline)),
               ],
             ),
           ),
-          SizedBox(height: sw * 0.04),
-        ],
+        ),
+        SizedBox(height: 8),
+        Text(
+          'Scan with any banking app → Enter amount → Pay',
+          style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        SizedBox(height: sw * 0.04),
         _Steps(scheme: scheme, text: text, current: 1),
         SizedBox(height: sw * 0.04),
         // Primary action: Pay Online (ConnectIPS)
@@ -557,7 +636,30 @@ class _Awaiting extends StatelessWidget {
           ),
         ),
         SizedBox(height: 10),
-        // Secondary: Check status
+        // Secondary: I've Paid (Static QR flow)
+        SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.secondary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            onPressed: _confirmingPayment ? null : _confirmPaymentMade,
+            icon: _confirmingPayment
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: scheme.onSecondary))
+                : const Icon(Icons.check_circle_rounded),
+            label: Text(
+              _confirmingPayment ? 'Notifying admin…' : 'I\'VE PAID — Notify Admin',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+        SizedBox(height: 10),
+        // Tertiary: Check status (ConnectIPS flow)
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -572,7 +674,7 @@ class _Awaiting extends StatelessWidget {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2.5))
                 : const Icon(Icons.refresh_rounded),
-            label: const Text('I\'ve paid — check status'),
+            label: const Text('Check payment status (ConnectIPS)'),
           ),
         ),
         SizedBox(height: 8),
