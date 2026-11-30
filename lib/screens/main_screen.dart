@@ -27,7 +27,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _configureSystemUI();
+    // Use post-frame callback to access MediaQuery/Theme safely
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _configureSystemUI();
+    });
   }
 
   @override
@@ -39,6 +42,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
+    _configureSystemUI();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _configureSystemUI();
   }
 
