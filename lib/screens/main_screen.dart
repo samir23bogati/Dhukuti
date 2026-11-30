@@ -1,4 +1,5 @@
 import 'package:suvha_investment/auth/auth_state.dart';
+import 'package:suvha_investment/providers/market_provider.dart';
 import 'package:suvha_investment/providers/user_provider.dart';
 import 'package:suvha_investment/screens/admin/admin_dashboard.dart';
 import 'package:suvha_investment/screens/chatbot/chatbot_screen.dart';
@@ -182,7 +183,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       return [
         IconButton(
           icon: const Icon(Icons.refresh_rounded),
-          onPressed: () => context.read<MarketProvider>().refreshPrices(),
+          onPressed: () => context.read<MarketProvider>().fetchPrice(),
           tooltip: 'Refresh Prices',
         ),
         const SizedBox(width: 8),

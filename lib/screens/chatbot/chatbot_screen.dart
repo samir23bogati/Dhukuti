@@ -455,9 +455,9 @@ class _ChatbotScreenState extends State<ChatbotScreen> with TickerProviderStateM
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
+                    );
+                  }),
+                );
               },
             ),
           ),
