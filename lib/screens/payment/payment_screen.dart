@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:suvha_investment/models/transaction_model.dart';
 import 'package:suvha_investment/providers/payment_provider.dart';
+import 'package:suvha_investment/screens/admin/admin_transactions_screen.dart';
 
 /// BUY payment landing screen. Shows the payable total, two-step progress and
 /// a primary PAY NOW action. The result (success / failed / cancelled) renders
@@ -634,6 +635,15 @@ class _AwaitingState extends State<_Awaiting> {
         Text(
           'Scan with any banking app → Enter amount → Pay',
           style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        SizedBox(height: sw * 0.04),
+        // WhatsApp Payment Verification
+        WhatsAppPaymentVerificationWidget(
+          transactionId: widget.transaction.id,
+          amount: amount,
+          metalType: metal,
+          quantityTola: qty,
+          timestamp: widget.transaction.timestamp,
         ),
         SizedBox(height: sw * 0.04),
         _Steps(scheme: scheme, text: text, current: 1),

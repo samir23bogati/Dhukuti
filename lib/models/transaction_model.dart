@@ -22,6 +22,9 @@ class TransactionModel {
   final bool userConfirmedPayment;
   final DateTime? userConfirmedAt;
   final String? userConfirmationNote;
+  // WhatsApp payment verification (user sends screenshot via WhatsApp)
+  final bool whatsappNotified;
+  final DateTime? whatsappNotifiedAt;
 
   TransactionModel({
     required this.id,
@@ -42,6 +45,8 @@ class TransactionModel {
     this.userConfirmedPayment = false,
     this.userConfirmedAt,
     this.userConfirmationNote,
+    this.whatsappNotified = false,
+    this.whatsappNotifiedAt,
   });
 
   factory TransactionModel.fromMap(Map<String, dynamic> map, String id) {
@@ -78,6 +83,10 @@ class TransactionModel {
           ? DateTime.fromMillisecondsSinceEpoch(map['userConfirmedAt'])
           : null,
       userConfirmationNote: map['userConfirmationNote'],
+      whatsappNotified: map['whatsappNotified'] ?? false,
+      whatsappNotifiedAt: map['whatsappNotifiedAt'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(map['whatsappNotifiedAt'])
+          : null,
     );
   }
 
@@ -117,6 +126,9 @@ class TransactionModel {
       if (userConfirmedAt != null)
         'userConfirmedAt': userConfirmedAt!.millisecondsSinceEpoch,
       if (userConfirmationNote != null) 'userConfirmationNote': userConfirmationNote,
+      'whatsappNotified': whatsappNotified,
+      if (whatsappNotifiedAt != null)
+        'whatsappNotifiedAt': whatsappNotifiedAt!.millisecondsSinceEpoch,
     };
   }
 
@@ -139,6 +151,8 @@ class TransactionModel {
     bool? userConfirmedPayment,
     DateTime? userConfirmedAt,
     String? userConfirmationNote,
+    bool? whatsappNotified,
+    DateTime? whatsappNotifiedAt,
   }) {
     return TransactionModel(
       id: id ?? this.id,
@@ -159,6 +173,8 @@ class TransactionModel {
       userConfirmedPayment: userConfirmedPayment ?? this.userConfirmedPayment,
       userConfirmedAt: userConfirmedAt ?? this.userConfirmedAt,
       userConfirmationNote: userConfirmationNote ?? this.userConfirmationNote,
+      whatsappNotified: whatsappNotified ?? this.whatsappNotified,
+      whatsappNotifiedAt: whatsappNotifiedAt ?? this.whatsappNotifiedAt,
     );
   }
 }

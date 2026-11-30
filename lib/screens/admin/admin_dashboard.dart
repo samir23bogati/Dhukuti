@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:suvha_investment/providers/market_provider.dart';
 import 'package:suvha_investment/screens/admin/admin_kyc_review_screen.dart';
-import 'package:suvha_investment/screens/admin/admin_transaction_approval_screen.dart';
+import 'package:suvha_investment/screens/admin/admin_transactions_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -440,7 +440,7 @@ class _PendingTxCard extends StatelessWidget {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const AdminTransactionApprovalScreen()),
+            MaterialPageRoute(builder: (context) => const AdminTransactionsScreen()),
           );
         },
         child: Card(

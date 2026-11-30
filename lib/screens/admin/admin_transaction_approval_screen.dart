@@ -166,6 +166,7 @@ class _TransactionCardState extends State<_TransactionCard> {
   }
 
   Future<void> _reject() async {
+    if (!mounted) return;
     setState(() => _isProcessing = true);
     try {
       final userProvider = context.read<UserProvider>();
