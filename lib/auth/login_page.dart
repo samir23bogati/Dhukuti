@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../routes/app_routes.dart';
 import 'auth_validators.dart';
+import '../utils/auth_rate_limiter.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -48,37 +49,57 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _resetPassword() async {
-    final emailError = AuthValidators.email(_emailController.text);
+    final email = _emailController.text.trim();
+    final emailError = AuthValidators.email(email);
     if (emailError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid email to reset password')),
-      );
+      _showSnackBar('Enter a valid email to reset password');
+      return;
+    }
+
+    // Rate limit check
+    if (!AuthRateLimiter.canAttempt(email)) {
+      final cooldown = AuthRateLimiter.cooldownRemaining(email);
+      _showSnackBar('Too many requests. Try again in ${cooldown?.inMinutes ?? 1} minute(s).');
       return;
     }
 
     setState(() => _resetting = true);
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
-        email: _emailController.text.trim(),
-      );
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      AuthRateLimiter.recordAttempt(email);
+      
       if (!mounted) return;
-      // Same message whether or not the account exists (no enumeration).
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'If an account exists for that email, a reset link was sent.',
-          ),
-        ),
+      _showSnackBar(
+        'If an account exists for $email, a reset link was sent. Check spam folder.',
+        duration: const Duration(seconds: 5),
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      final msg = e.code == 'network-request-failed'
-          ? 'Network error. Check your connection.'
-          : 'If an account exists for that email, a reset link was sent.';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      String msg;
+      switch (e.code) {
+        case 'network-request-failed':
+          msg = 'No internet connection. Check your network.';
+          break;
+        case 'too-many-requests':
+          msg = 'Too many requests. Please wait a few minutes.';
+          break;
+        default:
+          msg = 'If an account exists for that email, a reset link was sent.';
+      }
+      _showSnackBar(msg);
     } finally {
       if (mounted) setState(() => _resetting = false);
     }
+  }
+
+  void _showSnackBar(String message, {Duration? duration}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        duration: duration ?? const Duration(seconds: 4),
+      ),
+    );
   }
 
   @override

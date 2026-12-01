@@ -4,6 +4,7 @@ import express from 'express';
 import { paymentsRouter } from './routes/payments';
 import { webhooksRouter } from './routes/webhooks';
 import { testRouter } from './routes/test';
+import { sendVerificationEmail, sendPasswordResetEmail } from './email';
 
 const app = express();
 app.use(cors({ origin: true }));
@@ -21,3 +22,6 @@ export const npi = functions.https.onRequest(
   { region: 'asia-south1', timeoutSeconds: 60 },
   app,
 );
+
+// Email functions
+export { sendVerificationEmail, sendPasswordResetEmail };

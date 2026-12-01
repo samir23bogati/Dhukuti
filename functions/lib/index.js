@@ -36,13 +36,16 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.npi = void 0;
+exports.sendPasswordResetEmail = exports.sendVerificationEmail = exports.npi = void 0;
 const functions = __importStar(require("firebase-functions"));
 const cors_1 = __importDefault(require("cors"));
 const express_1 = __importDefault(require("express"));
 const payments_1 = require("./routes/payments");
 const webhooks_1 = require("./routes/webhooks");
 const test_1 = require("./routes/test");
+const email_1 = require("./email");
+Object.defineProperty(exports, "sendVerificationEmail", { enumerable: true, get: function () { return email_1.sendVerificationEmail; } });
+Object.defineProperty(exports, "sendPasswordResetEmail", { enumerable: true, get: function () { return email_1.sendPasswordResetEmail; } });
 const app = (0, express_1.default)();
 app.use((0, cors_1.default)({ origin: true }));
 app.use(express_1.default.json());

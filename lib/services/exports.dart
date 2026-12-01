@@ -6,3 +6,4 @@ export './api_notification_service.dart';
 export './invoice_service.dart';
 export './price_service.dart';
 export './app_update_service.dart';
+export './transaction_service.dart';
